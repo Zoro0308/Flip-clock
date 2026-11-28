@@ -1,4 +1,4 @@
-name: Build 60fps 3D Flip Clock APK (v5.0)
+name: Build 60fps 3D Flip Clock APK (v6.0)
 
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Generate Android 3D Flip Clock v5.0 Project Files
+      - name: Generate Android 3D Flip Clock v6.0 Project Files
         run: |
           mkdir -p flip_clock_build
           cd flip_clock_build
@@ -69,8 +69,8 @@ jobs:
                   applicationId "com.realme.flipclock"
                   minSdk 31
                   targetSdk 35
-                  versionCode 5
-                  versionName "5.0"
+                  versionCode 6
+                  versionName "6.0"
               }
 
               signingConfigs {
@@ -133,10 +133,9 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-              <!-- Strictly offline: no INTERNET permission requested -->
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+              <!-- Strictly offline: no INTERNET permission, no persistent foreground service notification -->
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+              <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
               <uses-feature
                   android:name="android.software.live_wallpaper"
@@ -183,16 +182,6 @@ jobs:
                           android:resource="@xml/wallpaper_info" />
                   </service>
 
-                  <service
-                      android:name=".FlipWidgetService"
-                      android:enabled="true"
-                      android:exported="false"
-                      android:foregroundServiceType="specialUse">
-                      <property
-                          android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                          android:value="Live 60fps ViewFlipper home screen flip clock widget second ticker" />
-                  </service>
-
                   <receiver
                       android:name=".FlipOdometerWidgetProvider"
                       android:exported="true"
@@ -236,8 +225,8 @@ jobs:
           <resources>
               <string name="app_name">3D Flip Clock</string>
               <string name="wallpaper_label">3D Split-Flap Live Wallpaper</string>
-              <string name="wallpaper_description">True 3D perspective split-flap flip clock with GPU rendering, per-widget themes, battery-saving mode, AMOLED burn-in protection, and offline gallery backgrounds.</string>
-              <string name="widget_label">3D Flip Clock Widget (60fps Smooth)</string>
+              <string name="wallpaper_description">True 3D perspective split-flap flip clock with GPU live wallpaper, full-screen desk clock, and flicker-free home screen widget.</string>
+              <string name="widget_label">3D Flip Clock Widget</string>
           </resources>
           EOF_FILE
 
@@ -258,7 +247,7 @@ jobs:
               android:minHeight="110dp"
               android:targetCellWidth="4"
               android:targetCellHeight="2"
-              android:minResizeWidth="160dp"
+              android:minResizeWidth="150dp"
               android:minResizeHeight="75dp"
               android:maxResizeWidth="900dp"
               android:maxResizeHeight="500dp"
@@ -269,97 +258,6 @@ jobs:
               android:description="@string/wallpaper_description" />
           EOF_FILE
 
-          mkdir -p "app/src/main/res/anim"
-          cat << 'EOF_FILE' > "app/src/main/res/anim/flap_top_out.xml"
-          <?xml version="1.0" encoding="utf-8"?>
-          <!-- Solid physical top flap folding downward toward center hinge without ghostly fade -->
-          <set xmlns:android="http://schemas.android.com/apk/res/android"
-              android:shareInterpolator="false"
-              android:zAdjustment="top"
-              android:fillBefore="true"
-              android:fillAfter="true"
-              android:fillEnabled="true">
-              <scale
-                  android:interpolator="@android:anim/accelerate_interpolator"
-                  android:fromXScale="1.0"
-                  android:toXScale="1.0"
-                  android:fromYScale="1.0"
-                  android:toYScale="0.0"
-                  android:pivotX="50%"
-                  android:pivotY="100%"
-                  android:duration="175"
-                  android:fillBefore="true"
-                  android:fillAfter="true"
-                  android:fillEnabled="true" />
-          </set>
-          EOF_FILE
-
-          mkdir -p "app/src/main/res/anim"
-          cat << 'EOF_FILE' > "app/src/main/res/anim/flap_top_in.xml"
-          <?xml version="1.0" encoding="utf-8"?>
-          <!-- Incoming top half stays crisp at 100% opacity behind the falling old top flap -->
-          <set xmlns:android="http://schemas.android.com/apk/res/android"
-              android:shareInterpolator="false"
-              android:zAdjustment="bottom"
-              android:fillBefore="true"
-              android:fillAfter="true"
-              android:fillEnabled="true">
-              <alpha
-                  android:fromAlpha="1.0"
-                  android:toAlpha="1.0"
-                  android:duration="175"
-                  android:fillBefore="true"
-                  android:fillAfter="true"
-                  android:fillEnabled="true" />
-          </set>
-          EOF_FILE
-
-          mkdir -p "app/src/main/res/anim"
-          cat << 'EOF_FILE' > "app/src/main/res/anim/flap_bot_in.xml"
-          <?xml version="1.0" encoding="utf-8"?>
-          <!-- Incoming bottom flap stays collapsed at 0 height until hinge midpoint, then unfolds solidly -->
-          <set xmlns:android="http://schemas.android.com/apk/res/android"
-              android:shareInterpolator="false"
-              android:zAdjustment="top"
-              android:fillBefore="true"
-              android:fillAfter="true"
-              android:fillEnabled="true">
-              <scale
-                  android:interpolator="@android:anim/decelerate_interpolator"
-                  android:startOffset="175"
-                  android:fromXScale="1.0"
-                  android:toXScale="1.0"
-                  android:fromYScale="0.0"
-                  android:toYScale="1.0"
-                  android:pivotX="50%"
-                  android:pivotY="0%"
-                  android:duration="175"
-                  android:fillBefore="true"
-                  android:fillAfter="true"
-                  android:fillEnabled="true" />
-          </set>
-          EOF_FILE
-
-          mkdir -p "app/src/main/res/anim"
-          cat << 'EOF_FILE' > "app/src/main/res/anim/flap_bot_out.xml"
-          <?xml version="1.0" encoding="utf-8"?>
-          <!-- Outgoing bottom half remains solid underneath until the unfolding bottom flap lands -->
-          <set xmlns:android="http://schemas.android.com/apk/res/android"
-              android:shareInterpolator="false"
-              android:zAdjustment="bottom"
-              android:fillBefore="true"
-              android:fillAfter="true"
-              android:fillEnabled="true">
-              <alpha
-                  android:fromAlpha="1.0"
-                  android:toAlpha="1.0"
-                  android:duration="350"
-                  android:fillBefore="true"
-                  android:fillAfter="true"
-                  android:fillEnabled="true" />
-          </set>
-          EOF_FILE
-
           mkdir -p "app/src/main/res/drawable"
           cat << 'EOF_FILE' > "app/src/main/res/drawable/widget_bg_dark.xml"
           <?xml version="1.0" encoding="utf-8"?>
@@ -367,7 +265,7 @@ jobs:
               android:shape="rectangle">
               <solid android:color="#06070A" />
               <stroke android:width="1dp" android:color="#1F2430" />
-              <corners android:radius="22dp" />
+              <corners android:radius="24dp" />
           </shape>
           EOF_FILE
 
@@ -378,7 +276,7 @@ jobs:
               android:shape="rectangle">
               <solid android:color="#EEF0F5" />
               <stroke android:width="1dp" android:color="#D4D8E2" />
-              <corners android:radius="22dp" />
+              <corners android:radius="24dp" />
           </shape>
           EOF_FILE
 
@@ -388,49 +286,20 @@ jobs:
           <shape xmlns:android="http://schemas.android.com/apk/res/android"
               android:shape="rectangle">
               <solid android:color="#00000000" />
-              <corners android:radius="22dp" />
-          </shape>
-          EOF_FILE
-
-          mkdir -p "app/src/main/res/drawable"
-          cat << 'EOF_FILE' > "app/src/main/res/drawable/widget_card_bg_dark.xml"
-          <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android"
-              android:shape="rectangle">
-              <solid android:color="#15161A" />
-              <corners android:radius="16dp" />
-          </shape>
-          EOF_FILE
-
-          mkdir -p "app/src/main/res/drawable"
-          cat << 'EOF_FILE' > "app/src/main/res/drawable/widget_card_bg_light.xml"
-          <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android"
-              android:shape="rectangle">
-              <solid android:color="#E6E8EF" />
-              <corners android:radius="16dp" />
-          </shape>
-          EOF_FILE
-
-          mkdir -p "app/src/main/res/drawable"
-          cat << 'EOF_FILE' > "app/src/main/res/drawable/widget_card_bg_trans.xml"
-          <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android"
-              android:shape="rectangle">
-              <solid android:color="#00000000" />
-              <corners android:radius="16dp" />
+              <corners android:radius="24dp" />
           </shape>
           EOF_FILE
 
           mkdir -p "app/src/main/res/layout"
           cat << 'EOF_FILE' > "app/src/main/res/layout/widget_flip.xml"
           <?xml version="1.0" encoding="utf-8"?>
+          <!-- Clean, flicker-free 2-card HH:MM widget with zero ViewFlippers and true transparent ARGB_8888 cards -->
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:id="@+id/widget_root"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:background="@drawable/widget_bg_dark"
-              android:padding="10dp">
+              android:padding="12dp">
 
               <LinearLayout
                   android:layout_width="match_parent"
@@ -443,11 +312,11 @@ jobs:
                       android:id="@+id/widget_date_text"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
-                      android:textColor="#94A3B8"
+                      android:textColor="#CBD5E1"
                       android:textSize="11sp"
                       android:textStyle="bold"
                       android:letterSpacing="0.08"
-                      android:paddingBottom="5dp"
+                      android:paddingBottom="6dp"
                       android:singleLine="true"
                       android:ellipsize="end"
                       android:visibility="gone" />
@@ -460,211 +329,42 @@ jobs:
                       android:orientation="horizontal"
                       android:gravity="center">
 
-                      <!-- CARD 1: HOURS -->
-                      <LinearLayout
-                          android:id="@+id/hour_card_box"
+                      <ImageView
+                          android:id="@+id/hour_card_image"
                           android:layout_width="0dp"
                           android:layout_height="match_parent"
                           android:layout_weight="100"
-                          android:background="@drawable/widget_card_bg_dark"
-                          android:orientation="vertical"
-                          android:weightSum="2">
-
-                          <ViewFlipper
-                              android:id="@+id/hour_top_flipper"
-                              android:layout_width="match_parent"
-                              android:layout_height="0dp"
-                              android:layout_weight="1"
-                              android:measureAllChildren="true"
-                              android:inAnimation="@anim/flap_top_in"
-                              android:outAnimation="@anim/flap_top_out">
-                              <ImageView
-                                  android:id="@+id/hour_top_0"
-                                  android:layout_width="match_parent"
-                                  android:layout_height="match_parent"
-                                  android:scaleType="fitXY"
-                                  android:contentDescription="@string/app_name" />
-                              <ImageView
-                                  android:id="@+id/hour_top_1"
-                                  android:layout_width="match_parent"
-                                  android:layout_height="match_parent"
-                                  android:scaleType="fitXY"
-                                  android:contentDescription="@string/app_name" />
-                          </ViewFlipper>
-
-                          <ViewFlipper
-                              android:id="@+id/hour_bot_flipper"
-                              android:layout_width="match_parent"
-                              android:layout_height="0dp"
-                              android:layout_weight="1"
-                              android:measureAllChildren="true"
-                              android:inAnimation="@anim/flap_bot_in"
-                              android:outAnimation="@anim/flap_bot_out">
-                              <ImageView
-                                  android:id="@+id/hour_bot_0"
-                                  android:layout_width="match_parent"
-                                  android:layout_height="match_parent"
-                                  android:scaleType="fitXY"
-                                  android:contentDescription="@string/app_name" />
-                              <ImageView
-                                  android:id="@+id/hour_bot_1"
-                                  android:layout_width="match_parent"
-                                  android:layout_height="match_parent"
-                                  android:scaleType="fitXY"
-                                  android:contentDescription="@string/app_name" />
-                          </ViewFlipper>
-                      </LinearLayout>
+                          android:scaleType="fitCenter"
+                          android:contentDescription="@string/app_name" />
 
                       <FrameLayout
                           android:id="@+id/min_spacer"
                           android:layout_width="0dp"
                           android:layout_height="match_parent"
-                          android:layout_weight="6" />
+                          android:layout_weight="7" />
 
-                      <!-- CARD 2: MINUTES -->
-                      <LinearLayout
-                          android:id="@+id/min_card_box"
+                      <ImageView
+                          android:id="@+id/min_card_image"
                           android:layout_width="0dp"
                           android:layout_height="match_parent"
                           android:layout_weight="100"
-                          android:background="@drawable/widget_card_bg_dark"
-                          android:orientation="vertical"
-                          android:weightSum="2">
-
-                          <ViewFlipper
-                              android:id="@+id/min_top_flipper"
-                              android:layout_width="match_parent"
-                              android:layout_height="0dp"
-                              android:layout_weight="1"
-                              android:measureAllChildren="true"
-                              android:inAnimation="@anim/flap_top_in"
-                              android:outAnimation="@anim/flap_top_out">
-                              <ImageView
-                                  android:id="@+id/min_top_0"
-                                  android:layout_width="match_parent"
-                                  android:layout_height="match_parent"
-                                  android:scaleType="fitXY"
-                                  android:contentDescription="@string/app_name" />
-                              <ImageView
-                                  android:id="@+id/min_top_1"
-                                  android:layout_width="match_parent"
-                                  android:layout_height="match_parent"
-                                  android:scaleType="fitXY"
-                                  android:contentDescription="@string/app_name" />
-                          </ViewFlipper>
-
-                          <ViewFlipper
-                              android:id="@+id/min_bot_flipper"
-                              android:layout_width="match_parent"
-                              android:layout_height="0dp"
-                              android:layout_weight="1"
-                              android:measureAllChildren="true"
-                              android:inAnimation="@anim/flap_bot_in"
-                              android:outAnimation="@anim/flap_bot_out">
-                              <ImageView
-                                  android:id="@+id/min_bot_0"
-                                  android:layout_width="match_parent"
-                                  android:layout_height="match_parent"
-                                  android:scaleType="fitXY"
-                                  android:contentDescription="@string/app_name" />
-                              <ImageView
-                                  android:id="@+id/min_bot_1"
-                                  android:layout_width="match_parent"
-                                  android:layout_height="match_parent"
-                                  android:scaleType="fitXY"
-                                  android:contentDescription="@string/app_name" />
-                          </ViewFlipper>
-                      </LinearLayout>
-
-                      <FrameLayout
-                          android:id="@+id/sec_spacer"
-                          android:layout_width="0dp"
-                          android:layout_height="match_parent"
-                          android:layout_weight="6" />
-
-                      <!-- CARD 3: SECONDS (Hidable when Show Seconds is disabled or Battery Saver is ON) -->
-                      <LinearLayout
-                          android:id="@+id/sec_column_box"
-                          android:layout_width="0dp"
-                          android:layout_height="match_parent"
-                          android:layout_weight="52"
-                          android:orientation="vertical"
-                          android:weightSum="100">
-
-                          <FrameLayout
-                              android:layout_width="match_parent"
-                              android:layout_height="0dp"
-                              android:layout_weight="48" />
-
-                          <LinearLayout
-                              android:id="@+id/sec_card_box"
-                              android:layout_width="match_parent"
-                              android:layout_height="0dp"
-                              android:layout_weight="52"
-                              android:background="@drawable/widget_card_bg_dark"
-                              android:orientation="vertical"
-                              android:weightSum="2">
-
-                              <ViewFlipper
-                                  android:id="@+id/sec_top_flipper"
-                                  android:layout_width="match_parent"
-                                  android:layout_height="0dp"
-                                  android:layout_weight="1"
-                                  android:measureAllChildren="true"
-                                  android:inAnimation="@anim/flap_top_in"
-                                  android:outAnimation="@anim/flap_top_out">
-                                  <ImageView
-                                      android:id="@+id/sec_top_0"
-                                      android:layout_width="match_parent"
-                                      android:layout_height="match_parent"
-                                      android:scaleType="fitXY"
-                                      android:contentDescription="@string/app_name" />
-                                  <ImageView
-                                      android:id="@+id/sec_top_1"
-                                      android:layout_width="match_parent"
-                                      android:layout_height="match_parent"
-                                      android:scaleType="fitXY"
-                                      android:contentDescription="@string/app_name" />
-                              </ViewFlipper>
-
-                              <ViewFlipper
-                                  android:id="@+id/sec_bot_flipper"
-                                  android:layout_width="match_parent"
-                                  android:layout_height="0dp"
-                                  android:layout_weight="1"
-                                  android:measureAllChildren="true"
-                                  android:inAnimation="@anim/flap_bot_in"
-                                  android:outAnimation="@anim/flap_bot_out">
-                                  <ImageView
-                                      android:id="@+id/sec_bot_0"
-                                      android:layout_width="match_parent"
-                                      android:layout_height="match_parent"
-                                      android:scaleType="fitXY"
-                                      android:contentDescription="@string/app_name" />
-                                  <ImageView
-                                      android:id="@+id/sec_bot_1"
-                                      android:layout_width="match_parent"
-                                      android:layout_height="match_parent"
-                                      android:scaleType="fitXY"
-                                      android:contentDescription="@string/app_name" />
-                              </ViewFlipper>
-                          </LinearLayout>
-                      </LinearLayout>
+                          android:scaleType="fitCenter"
+                          android:contentDescription="@string/app_name" />
                   </LinearLayout>
               </LinearLayout>
 
-              <!-- Interactive Tap Zones: Left 2/3 cycles this widget's theme; Right 1/3 opens settings -->
+              <!-- Interactive Tap Zones: Left half cycles this widget's theme; Right half opens settings -->
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
                   android:orientation="horizontal"
-                  android:weightSum="3">
+                  android:weightSum="2">
 
                   <FrameLayout
                       android:id="@+id/widget_left_tap"
                       android:layout_width="0dp"
                       android:layout_height="match_parent"
-                      android:layout_weight="2" />
+                      android:layout_weight="1" />
 
                   <FrameLayout
                       android:id="@+id/widget_right_tap"
@@ -736,7 +436,7 @@ jobs:
 
               private static final String TAG = "ClockPrefs";
 
-              // Preserve PREFS_NAME from v3/v4 for seamless upgrade compatibility
+              // Preserve PREFS_NAME for seamless upgrade compatibility
               public static final String PREFS_NAME = "FlipClockV3Prefs";
               public static final String KEY_THEME_MODE = "theme_mode";
               public static final String KEY_WIDGET_THEME_PREFIX = "widget_theme_";
@@ -911,10 +611,6 @@ jobs:
                           .apply();
               }
 
-              public static boolean shouldAnimateSeconds(Context context) {
-                  return isShowSeconds(context) && !isBatterySaverMode(context);
-              }
-
               public static int getFlipSpeedMode(Context context) {
                   SharedPreferences p = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
                   return p.getInt(KEY_FLIP_SPEED_MODE, SPEED_NORMAL);
@@ -1041,10 +737,6 @@ jobs:
                           .apply();
               }
 
-              /**
-               * Decodes and saves a gallery image on a background IO thread to prevent UI thread ANRs
-               * when selecting large 50MP+ camera photos.
-               */
               public static void saveCustomBackgroundFromUriAsync(
                       final Context context,
                       final Uri uri,
@@ -1243,8 +935,8 @@ jobs:
               private Bitmap cachedBgBitmap = null;
               private long cachedBgStamp = -1L;
 
-              // Reusable LRU cache for home-screen widget card halves (eliminates per-second rendering CPU spikes)
-              private final LruCache<String, Bitmap[]> widgetHalfCache = new LruCache<String, Bitmap[]>(96);
+              // LRU cache for crisp ARGB_8888 static widget cards (transparent rounded corners, zero bleed)
+              private final LruCache<String, Bitmap> widgetCardCache = new LruCache<String, Bitmap>(48);
 
               // Optional demo flip trigger timestamp (for interactive preview tap in MainActivity)
               private long demoFlipStartMillis = 0L;
@@ -1282,7 +974,7 @@ jobs:
               }
 
               public synchronized void clearWidgetCache() {
-                  widgetHalfCache.evictAll();
+                  widgetCardCache.evictAll();
               }
 
               /**
@@ -1302,18 +994,12 @@ jobs:
                   }
               }
 
-              /**
-               * Backward-compatible easing alias.
-               */
               public static float easeInOutFlip(float t) {
                   return easeMechanicalFlip(t);
               }
 
               /**
-               * Computes continuous 3D X-axis rotation angle in degrees for a split-flap card.
-               * Top flap rotates 0 -> -90 deg (falling toward viewer);
-               * Bottom flap rotates +90 -> 0 deg (landing into place).
-               * Continuous through the hinge at flipP == 0.5 with zero visual jump.
+               * Continuous 3D X-axis rotation angle in degrees for a split-flap card.
                */
               public static float computeFlapAngleDeg(float flipP) {
                   float p = Math.max(0.0f, Math.min(1.0f, flipP));
@@ -1324,17 +1010,10 @@ jobs:
                   }
               }
 
-              /**
-               * Adaptive Android Camera Z-distance (in 72px Camera units) so perspective flare
-               * stays crisp and natural across small widgets and full-screen landscape displays.
-               */
               public static float computeCameraDistanceUnits(float cardHeightPx) {
                   return Math.max(12.0f, cardHeightPx / 26.0f);
               }
 
-              /**
-               * Pure helper to determine whether any visible card is actively mid-flip at nowMillis.
-               */
               public static boolean isFlipAnimationActive(
                       long nowMillis,
                       float flipDurationMs,
@@ -1353,11 +1032,6 @@ jobs:
                   return sec == 0;
               }
 
-              /**
-               * Computes exact delay in milliseconds until the next required render frame.
-               * Returns 0L when an animation is actively in progress (use Choreographer VSync),
-               * or returns the sleep duration until the next second/minute boundary when static.
-               */
               public static long computeNextFrameDelayMs(
                       long nowMillis,
                       float flipDurationMs,
@@ -1394,57 +1068,40 @@ jobs:
               }
 
               /**
-               * Renders or retrieves cached top/bottom card halves for home-screen RemoteViews widget.
-               * Uses RGB_565 for opaque themes (50% less Binder IPC memory) and ARGB_8888 for transparent themes.
+               * Renders a single razor-sharp ARGB_8888 card bitmap for the home-screen widget.
+               * Transparent outside the rounded corners so zero dark square corners ever bleed.
                */
-              public synchronized Bitmap[] renderCardHalvesForWidget(
+              public synchronized Bitmap renderStaticWidgetCard(
                       int cardW,
                       int cardH,
                       String text,
                       String badgeText,
                       int themeMode
               ) {
-                  String cacheKey = themeMode + "|" + cardW + "x" + cardH + "|" + text + "|" + (badgeText != null ? badgeText : "");
-                  Bitmap[] cached = widgetHalfCache.get(cacheKey);
-                  if (cached != null
-                          && cached.length == 2
-                          && cached[0] != null && !cached[0].isRecycled()
-                          && cached[1] != null && !cached[1].isRecycled()) {
+                  String key = themeMode + "|" + cardW + "x" + cardH + "|" + text + "|" + (badgeText != null ? badgeText : "");
+                  Bitmap cached = widgetCardCache.get(key);
+                  if (cached != null && !cached.isRecycled()) {
                       return cached;
                   }
 
-                  int evenH = Math.max(4, (cardH / 2) * 2);
-                  int halfH = evenH / 2;
-                  boolean isTransparent = (themeMode == ClockPrefs.MODE_TRANS_LIGHT_TEXT
-                          || themeMode == ClockPrefs.MODE_TRANS_DARK_TEXT);
-                  Bitmap.Config cfg = isTransparent ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565;
-
-                  Bitmap full = Bitmap.createBitmap(cardW, evenH, cfg);
-                  Canvas canvas = new Canvas(full);
-                  if (!isTransparent) {
-                      canvas.drawColor(themeMode == ClockPrefs.MODE_WHITE_LIGHT
-                              ? Color.parseColor("#E6E8EF")
-                              : Color.parseColor("#15161A"));
-                  }
+                  Bitmap bmp = Bitmap.createBitmap(cardW, cardH, Bitmap.Config.ARGB_8888);
+                  Canvas canvas = new Canvas(bmp);
+                  canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
 
                   ensurePaletteShaders(themeMode);
                   int[] palette = getPalette(themeMode);
+                  float pad = Math.max(2f, cardW * 0.015f);
                   draw3DSplitFlapCard(
                           canvas,
-                          1f, 1f, cardW - 2f, evenH - 2f,
+                          pad, pad, cardW - pad * 2f, cardH - pad * 2f,
                           text, text, 0.0f,
                           badgeText,
                           palette,
                           false
                   );
 
-                  Bitmap topHalf = Bitmap.createBitmap(full, 0, 0, cardW, halfH);
-                  Bitmap botHalf = Bitmap.createBitmap(full, 0, halfH, cardW, halfH);
-                  full.recycle();
-
-                  Bitmap[] result = new Bitmap[]{topHalf, botHalf};
-                  widgetHalfCache.put(cacheKey, result);
-                  return result;
+                  widgetCardCache.put(key, bmp);
+                  return bmp;
               }
 
               private void ensurePaletteShaders(int themeMode) {
@@ -1457,12 +1114,6 @@ jobs:
                   cachedShaderTheme = themeMode;
               }
 
-              /**
-               * Palette indices:
-               * 0: topGradStart, 1: topGradEnd, 2: botGradStart, 3: botGradEnd,
-               * 4: borderColor, 5: rimHighlight, 6: digitColor, 7: seamColor,
-               * 8: hingeColor, 9: hingeHighlight, 10: badgeBg, 11: badgeFg
-               */
               private int[] getPalette(int themeMode) {
                   switch (themeMode) {
                       case ClockPrefs.MODE_WHITE_LIGHT:
@@ -1482,10 +1133,10 @@ jobs:
                           };
                       case ClockPrefs.MODE_TRANS_LIGHT_TEXT:
                           return new int[]{
-                                  Color.argb(158, 32, 34, 42),
-                                  Color.argb(176, 20, 22, 28),
-                                  Color.argb(190, 16, 18, 24),
-                                  Color.argb(206, 10, 12, 16),
+                                  Color.argb(165, 32, 34, 42),
+                                  Color.argb(182, 20, 22, 28),
+                                  Color.argb(196, 16, 18, 24),
+                                  Color.argb(212, 10, 12, 16),
                                   Color.argb(120, 255, 255, 255),
                                   Color.argb(72, 255, 255, 255),
                                   Color.parseColor("#F8FAFC"),
@@ -1497,10 +1148,10 @@ jobs:
                           };
                       case ClockPrefs.MODE_TRANS_DARK_TEXT:
                           return new int[]{
-                                  Color.argb(185, 255, 255, 255),
-                                  Color.argb(196, 238, 240, 246),
-                                  Color.argb(206, 226, 229, 238),
-                                  Color.argb(216, 214, 218, 228),
+                                  Color.argb(192, 255, 255, 255),
+                                  Color.argb(202, 238, 240, 246),
+                                  Color.argb(212, 226, 229, 238),
+                                  Color.argb(222, 214, 218, 228),
                                   Color.argb(135, 30, 34, 42),
                                   Color.argb(185, 255, 255, 255),
                                   Color.parseColor("#12141A"),
@@ -1548,7 +1199,6 @@ jobs:
 
                   boolean prefShowSeconds = context == null || ClockPrefs.isShowSeconds(context);
                   boolean batterySaver = context != null && ClockPrefs.isBatterySaverMode(context);
-                  // In Battery Saver mode, hide seconds cleanly instead of showing a frozen stale second
                   boolean showSeconds = prefShowSeconds && !batterySaver;
                   float flipDurationMs = context != null ? ClockPrefs.getFlipDurationMs(context) : 450.0f;
                   float sizeScale = context != null ? ClockPrefs.getClockSizeScale(context) : 1.0f;
@@ -1567,7 +1217,6 @@ jobs:
                       }
                       if (cachedBgBitmap != null && !cachedBgBitmap.isRecycled()) {
                           drawCenterCropBitmap(canvas, cachedBgBitmap, width, height);
-                          // Subtle contrast scrim so the 3D clock always pops cleanly over bright photos
                           scrimPaint.setColor(Color.argb(68, 0, 0, 0));
                           canvas.drawRect(0f, 0f, width, height, scrimPaint);
                           drewCustomPhoto = true;
@@ -1615,7 +1264,6 @@ jobs:
                   float minFlipP = (currMin != prevMin) ? flipProgress : 0.0f;
                   float hourFlipP = (currHourDisp != prevHourDisp) ? flipProgress : 0.0f;
 
-                  // Interactive Demo Flip override (tapping preview in MainActivity flips all cards smoothly)
                   if (isDemoFlipActive(nowMillis, flipDurationMs)) {
                       float demoRaw = (nowMillis - demoFlipStartMillis) / flipDurationMs;
                       float demoP = easeMechanicalFlip(demoRaw);
@@ -1660,7 +1308,6 @@ jobs:
                   }
                   float topY = centerY - bigCardH * 0.5f;
 
-                  // Sleek frosted pill Date Header above cards
                   if (showDate) {
                       String dateStr = getCachedDateHeader(currCal, nowMillis);
                       float dateSize = Math.max(18.0f, Math.min(42.0f, bigCardH * 0.095f));
@@ -1732,7 +1379,7 @@ jobs:
                       int[] palette,
                       boolean drawOuterShadow
               ) {
-                  float radius = Math.min(w, h) * 0.095f;
+                  float radius = Math.min(w, h) * 0.10f;
                   float cx = x + w * 0.5f;
                   float cy = y + h * 0.5f;
                   float halfH = h * 0.5f;
@@ -1757,11 +1404,10 @@ jobs:
                       canvas.drawRoundRect(shadowRect, radius * 1.05f, radius * 1.05f, shadowPaint);
                   }
 
-                  // Prepare card clip path once
                   cardClipPath.reset();
                   cardClipPath.addRoundRect(cardRect, radius, radius, Path.Direction.CW);
 
-                  // 2. Dual-half lit card body (top half slightly brighter, bottom half deeper)
+                  // 2. Dual-half lit card body
                   canvas.save();
                   canvas.clipPath(cardClipPath);
 
@@ -1781,8 +1427,17 @@ jobs:
                   cardPaint.setShader(null);
                   canvas.restore();
 
-                  digitPaint.setTextSize(h * 0.70f);
-                  digitShadowPaint.setTextSize(h * 0.70f);
+                  // Crisp optical digit sizing with horizontal margin guard so wide digits (e.g. "04", "44") never touch hinge pins
+                  float textSize = h * 0.62f;
+                  digitPaint.setTextSize(textSize);
+                  float maxDigitWidth = w * 0.76f;
+                  float measured = Math.max(digitPaint.measureText(newText), digitPaint.measureText(oldText));
+                  if (measured > maxDigitWidth && measured > 0f) {
+                      textSize *= (maxDigitWidth / measured);
+                  }
+                  digitPaint.setTextSize(textSize);
+                  digitShadowPaint.setTextSize(textSize);
+
                   Paint.FontMetrics fm = digitPaint.getFontMetrics();
                   float textBaseline = cy - (fm.ascent + fm.descent) * 0.5f;
                   float shadowDy = Math.max(1.5f, h * 0.008f);
@@ -1797,7 +1452,7 @@ jobs:
                       float theta = (float) (flipP * Math.PI);
                       float sinT = (float) Math.sin(theta);
 
-                      // 3a. Top half underneath: reveals newText, lifts out of shadow as old flap falls
+                      // 3a. Top half underneath: reveals newText
                       canvas.save();
                       canvas.clipPath(cardClipPath);
                       canvas.clipRect(x, y, x + w, cy);
@@ -1854,7 +1509,6 @@ jobs:
 
                           drawDigit(canvas, oldText, cx, textBaseline, shadowDy, digitColor, 255);
 
-                          // Directional shading: darkens smoothly as top flap tips away from overhead light
                           shadowPaint.setColor(Color.argb((int) (135 * sinT), 0, 0, 0));
                           canvas.drawRect(x, y, x + w, cy, shadowPaint);
                       } else {
@@ -1869,12 +1523,10 @@ jobs:
 
                           drawDigit(canvas, newText, cx, textBaseline, shadowDy, digitColor, 255);
 
-                          // Subtle specular sheen as bottom flap swings through 45 degrees
                           shadowPaint.setColor(Color.argb((int) (34 * sinT), 255, 255, 255));
                           canvas.drawRect(x, cy, x + w, y + h, shadowPaint);
                       }
 
-                      // Crisp bevel border on the rotating flap itself
                       borderPaint.setColor(borderColor);
                       borderPaint.setStrokeWidth(Math.max(1.5f, h * 0.0065f));
                       canvas.drawRoundRect(cardRect, radius, radius, borderPaint);
@@ -1888,32 +1540,30 @@ jobs:
                   canvas.drawLine(x + 1f, cy, x + w - 1f, cy, splitLinePaint);
 
                   // 5. Left & right metallic hinge pins
-                  float pinW = Math.max(4.0f, w * 0.030f);
-                  float pinH = Math.max(10.0f, h * 0.090f);
+                  float pinW = Math.max(4.0f, w * 0.028f);
+                  float pinH = Math.max(10.0f, h * 0.088f);
                   float pinRad = Math.max(1.5f, pinW * 0.35f);
-                  float pinInset = Math.max(2.0f, w * 0.010f);
+                  float pinInset = Math.max(2.0f, w * 0.012f);
 
-                  // Left pin
                   pinRect.set(x + pinInset, cy - pinH * 0.5f, x + pinInset + pinW, cy + pinH * 0.5f);
                   hingePaint.setColor(hingeColor);
                   canvas.drawRoundRect(pinRect, pinRad, pinRad, hingePaint);
                   hingePaint.setColor(hingeHighlight);
                   canvas.drawRect(pinRect.left + 1f, pinRect.top + 1.5f, pinRect.right - 1f, pinRect.top + 3.0f, hingePaint);
 
-                  // Right pin
                   pinRect.set(x + w - pinInset - pinW, cy - pinH * 0.5f, x + w - pinInset, cy + pinH * 0.5f);
                   hingePaint.setColor(hingeColor);
                   canvas.drawRoundRect(pinRect, pinRad, pinRad, hingePaint);
                   hingePaint.setColor(hingeHighlight);
                   canvas.drawRect(pinRect.left + 1f, pinRect.top + 1.5f, pinRect.right - 1f, pinRect.top + 3.0f, hingePaint);
 
-                  // 6. Clean AM/PM top-left pill badge (never overlaps digits)
+                  // 6. Clean AM/PM top-left pill badge
                   if (badgeText != null) {
-                      float bSize = Math.max(11.0f, h * 0.088f);
+                      float bSize = Math.max(11.0f, h * 0.084f);
                       badgePaint.setTextSize(bSize);
                       float bw = badgePaint.measureText(badgeText);
                       float padX = bSize * 0.42f;
-                      float bh = bSize * 1.48f;
+                      float bh = bSize * 1.46f;
                       float bx = x + w * 0.062f;
                       float by = y + h * 0.062f;
                       badgeRect.set(bx, by, bx + bw + padX * 2f, by + bh);
@@ -1971,252 +1621,51 @@ jobs:
           EOF_FILE
 
           mkdir -p "app/src/main/java/com/realme/flipclock"
-          cat << 'EOF_FILE' > "app/src/main/java/com/realme/flipclock/FlipWidgetService.java"
+          cat << 'EOF_FILE' > "app/src/main/java/com/realme/flipclock/FlipOdometerWidgetProvider.java"
           package com.realme.flipclock;
 
-          import android.app.ForegroundServiceStartNotAllowedException;
-          import android.app.Notification;
-          import android.app.NotificationChannel;
-          import android.app.NotificationManager;
-          import android.app.Service;
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
           import android.appwidget.AppWidgetManager;
-          import android.content.BroadcastReceiver;
+          import android.appwidget.AppWidgetProvider;
           import android.content.ComponentName;
           import android.content.Context;
           import android.content.Intent;
-          import android.content.IntentFilter;
-          import android.content.pm.ServiceInfo;
-          import android.os.Handler;
-          import android.os.IBinder;
-          import android.os.Looper;
-          import android.os.PowerManager;
+          import android.graphics.Bitmap;
+          import android.graphics.Color;
+          import android.os.Bundle;
           import android.util.Log;
+          import android.view.View;
+          import android.widget.RemoteViews;
+          import java.util.Calendar;
+          import java.util.Locale;
 
-          public class FlipWidgetService extends Service {
+          public class FlipOdometerWidgetProvider extends AppWidgetProvider {
 
-              private static final String TAG = "FlipWidgetService";
-              private static final String CHANNEL_ID = "flip_widget_60fps_channel";
-              private static final int NOTIF_ID = 102;
+              private static final String TAG = "FlipWidgetProvider";
 
-              private final Handler handler = new Handler(Looper.getMainLooper());
-              private boolean dynamicReceiversRegistered = false;
-              private boolean isForegroundActive = false;
-              private boolean lastNotifAnimateSeconds = true;
+              public static final String ACTION_WIDGET_CYCLE_THEME = "com.realme.flipclock.ACTION_WIDGET_CYCLE_THEME";
+              public static final String ACTION_WIDGET_OPEN_APP = "com.realme.flipclock.ACTION_WIDGET_OPEN_APP";
+              public static final String ACTION_WIDGET_MINUTE_ALARM = "com.realme.flipclock.ACTION_WIDGET_MINUTE_ALARM";
 
-              private final Runnable tickRunnable = new Runnable() {
-                  @Override
-                  public void run() {
-                      handler.removeCallbacks(this);
+              // High-DPI ARGB_8888 card size: 220x230 x 4 bytes x 2 cards = 404.8 KB (well under 1 MB Binder limit)
+              public static final int WIDGET_CARD_W = 220;
+              public static final int WIDGET_CARD_H = 230;
 
-                      if (!hasActiveWidgets(FlipWidgetService.this)) {
-                          Log.i(TAG, "No active home-screen widgets remaining; stopping service cleanly.");
-                          shutdownServiceCleanly();
-                          return;
-                      }
+              private static FlipOdometerRenderer sharedRenderer = null;
 
-                      if (!isScreenInteractive()) {
-                          return;
-                      }
-
-                      long now = System.currentTimeMillis();
-                      boolean animateSeconds = ClockPrefs.shouldAnimateSeconds(FlipWidgetService.this);
-                      FlipOdometerWidgetProvider.tickWidgetOnSecondBoundary(FlipWidgetService.this, now, false);
-
-                      long msIntoSecond = System.currentTimeMillis() % 1000L;
-                      if (animateSeconds) {
-                          long delayToNextSecond = Math.max(80L, 1005L - msIntoSecond);
-                          handler.postDelayed(this, delayToNextSecond);
-                      } else {
-                          int sec = (int) ((System.currentTimeMillis() / 1000L) % 60L);
-                          long delayToNextMinute = Math.max(500L, (60L - sec) * 1000L - msIntoSecond + 10L);
-                          handler.postDelayed(this, delayToNextMinute);
-                      }
+              private static synchronized FlipOdometerRenderer getSharedRenderer() {
+                  if (sharedRenderer == null) {
+                      sharedRenderer = new FlipOdometerRenderer();
                   }
-              };
-
-              private final BroadcastReceiver dynamicReceiver = new BroadcastReceiver() {
-                  @Override
-                  public void onReceive(Context context, Intent intent) {
-                      if (intent == null || intent.getAction() == null) {
-                          return;
-                      }
-                      String action = intent.getAction();
-                      if (!hasActiveWidgets(context)) {
-                          shutdownServiceCleanly();
-                          return;
-                      }
-                      if (Intent.ACTION_SCREEN_OFF.equals(action)) {
-                          handler.removeCallbacks(tickRunnable);
-                      } else if (Intent.ACTION_SCREEN_ON.equals(action)
-                              || Intent.ACTION_USER_PRESENT.equals(action)
-                              || Intent.ACTION_TIME_CHANGED.equals(action)
-                              || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
-                              || Intent.ACTION_TIME_TICK.equals(action)) {
-                          handler.removeCallbacks(tickRunnable);
-                          boolean forceFull = Intent.ACTION_TIME_CHANGED.equals(action)
-                                  || Intent.ACTION_TIMEZONE_CHANGED.equals(action);
-                          FlipOdometerWidgetProvider.tickWidgetOnSecondBoundary(
-                                  FlipWidgetService.this,
-                                  System.currentTimeMillis(),
-                                  forceFull
-                          );
-                          if (isScreenInteractive()) {
-                              long ms = System.currentTimeMillis() % 1000L;
-                              if (ClockPrefs.shouldAnimateSeconds(FlipWidgetService.this)) {
-                                  handler.postDelayed(tickRunnable, Math.max(80L, 1005L - ms));
-                              } else {
-                                  int sec = (int) ((System.currentTimeMillis() / 1000L) % 60L);
-                                  handler.postDelayed(tickRunnable, Math.max(500L, (60L - sec) * 1000L - ms + 10L));
-                              }
-                          }
-                      }
-                  }
-              };
-
-              @Override
-              public void onCreate() {
-                  super.onCreate();
-                  if (!hasActiveWidgets(this)) {
-                      stopSelf();
-                      return;
-                  }
-                  startForegroundSafely();
-                  registerDynamicReceivers();
+                  return sharedRenderer;
               }
 
-              @Override
-              public int onStartCommand(Intent intent, int flags, int startId) {
-                  if (!hasActiveWidgets(this)) {
-                      Log.i(TAG, "onStartCommand: zero active widgets, stopping immediately.");
-                      shutdownServiceCleanly();
-                      return START_NOT_STICKY;
-                  }
-                  startForegroundSafely();
-                  registerDynamicReceivers();
-                  handler.removeCallbacks(tickRunnable);
-                  if (isScreenInteractive()) {
-                      FlipOdometerWidgetProvider.tickWidgetOnSecondBoundary(this, System.currentTimeMillis(), false);
-                      long ms = System.currentTimeMillis() % 1000L;
-                      if (ClockPrefs.shouldAnimateSeconds(this)) {
-                          handler.postDelayed(tickRunnable, Math.max(80L, 1005L - ms));
-                      } else {
-                          int sec = (int) ((System.currentTimeMillis() / 1000L) % 60L);
-                          handler.postDelayed(tickRunnable, Math.max(500L, (60L - sec) * 1000L - ms + 10L));
-                      }
-                  }
-                  return START_STICKY;
-              }
-
-              @Override
-              public void onDestroy() {
-                  cleanupResources();
-                  super.onDestroy();
-              }
-
-              @Override
-              public IBinder onBind(Intent intent) {
-                  return null;
-              }
-
-              private void shutdownServiceCleanly() {
-                  cleanupResources();
-                  try {
-                      stopForeground(Service.STOP_FOREGROUND_REMOVE);
-                      isForegroundActive = false;
-                  } catch (Exception e) {
-                      Log.w(TAG, "Error removing foreground notification during shutdown", e);
-                  }
-                  try {
-                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                      if (nm != null) {
-                          nm.cancel(NOTIF_ID);
-                      }
-                  } catch (Exception e) {
-                      Log.w(TAG, "Error cancelling notification", e);
-                  }
-                  stopSelf();
-              }
-
-              private void cleanupResources() {
-                  handler.removeCallbacksAndMessages(null);
-                  if (dynamicReceiversRegistered) {
-                      try {
-                          unregisterReceiver(dynamicReceiver);
-                      } catch (Exception e) {
-                          Log.w(TAG, "Error unregistering dynamic receiver", e);
-                      }
-                      dynamicReceiversRegistered = false;
-                  }
-              }
-
-              private void startForegroundSafely() {
-                  boolean animateSec = ClockPrefs.shouldAnimateSeconds(this);
-                  if (isForegroundActive && animateSec == lastNotifAnimateSeconds) {
-                      return;
-                  }
-                  try {
-                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                      if (nm != null) {
-                          NotificationChannel channel = new NotificationChannel(
-                                  CHANNEL_ID,
-                                  "60fps Flip Clock Widget",
-                                  NotificationManager.IMPORTANCE_MIN
-                          );
-                          channel.setShowBadge(false);
-                          nm.createNotificationChannel(channel);
-                      }
-                      String modeDesc = animateSec
-                              ? "Live 60fps 3D split-flap widget active"
-                              : "Battery-saver minute sync active";
-                      Notification notif = new Notification.Builder(this, CHANNEL_ID)
-                              .setContentTitle("3D Flip Clock Widget")
-                              .setContentText(modeDesc)
-                              .setSmallIcon(R.drawable.ic_launcher)
-                              .setOngoing(true)
-                              .build();
-                      if (!isForegroundActive) {
-                          startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-                          isForegroundActive = true;
-                      } else if (nm != null) {
-                          nm.notify(NOTIF_ID, notif);
-                      }
-                      lastNotifAnimateSeconds = animateSec;
-                  } catch (ForegroundServiceStartNotAllowedException fgsEx) {
-                      Log.w(TAG, "Foreground service start restricted by OS background policy; falling back to minute alarm.", fgsEx);
-                      FlipOdometerWidgetProvider.scheduleMinuteAlarm(this);
-                      stopSelf();
-                  } catch (Exception e) {
-                      Log.e(TAG, "Unexpected error starting foreground widget service", e);
-                      FlipOdometerWidgetProvider.scheduleMinuteAlarm(this);
-                  }
-              }
-
-              private void registerDynamicReceivers() {
-                  if (!dynamicReceiversRegistered) {
-                      try {
-                          IntentFilter filter = new IntentFilter();
-                          filter.addAction(Intent.ACTION_SCREEN_ON);
-                          filter.addAction(Intent.ACTION_SCREEN_OFF);
-                          filter.addAction(Intent.ACTION_USER_PRESENT);
-                          filter.addAction(Intent.ACTION_TIME_TICK);
-                          filter.addAction(Intent.ACTION_TIME_CHANGED);
-                          filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
-                          ClockPrefs.registerReceiverCompat(this, dynamicReceiver, filter);
-                          dynamicReceiversRegistered = true;
-                      } catch (Exception e) {
-                          Log.e(TAG, "Failed to register screen/time broadcast receiver", e);
-                      }
-                  }
-              }
-
-              private boolean isScreenInteractive() {
-                  try {
-                      PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                      return pm == null || pm.isInteractive();
-                  } catch (Exception e) {
-                      Log.w(TAG, "Error querying PowerManager.isInteractive", e);
-                      return true;
-                  }
+              /**
+               * Estimates full-update Binder IPC bitmap payload in bytes (2 ARGB_8888 cards).
+               */
+              public static int estimateFullUpdatePayloadBytes() {
+                  return WIDGET_CARD_W * WIDGET_CARD_H * 4 * 2;
               }
 
               public static int getActiveWidgetCount(Context context) {
@@ -2235,162 +1684,47 @@ jobs:
                   return getActiveWidgetCount(context) > 0;
               }
 
-              public static void ensureRunning(Context context) {
-                  if (context == null) return;
-                  if (!hasActiveWidgets(context)) {
-                      stopServiceIfRunning(context);
-                      return;
-                  }
-                  try {
-                      Intent s = new Intent(context, FlipWidgetService.class);
-                      context.startForegroundService(s);
-                  } catch (ForegroundServiceStartNotAllowedException fgsEx) {
-                      Log.w(TAG, "OS blocked background startForegroundService; scheduling minute alarm fallback.", fgsEx);
-                      FlipOdometerWidgetProvider.scheduleMinuteAlarm(context);
-                  } catch (IllegalStateException ise) {
-                      Log.w(TAG, "Cannot start service from current background state; scheduling minute alarm.", ise);
-                      FlipOdometerWidgetProvider.scheduleMinuteAlarm(context);
-                  } catch (Exception e) {
-                      Log.e(TAG, "Failed to start FlipWidgetService", e);
-                  }
-              }
-
-              public static void stopServiceIfRunning(Context context) {
-                  if (context == null) return;
-                  try {
-                      FlipOdometerWidgetProvider.cancelMinuteAlarm(context);
-                      Intent s = new Intent(context, FlipWidgetService.class);
-                      context.stopService(s);
-                  } catch (Exception e) {
-                      Log.w(TAG, "Error stopping FlipWidgetService", e);
-                  }
-              }
-          }
-          EOF_FILE
-
-          mkdir -p "app/src/main/java/com/realme/flipclock"
-          cat << 'EOF_FILE' > "app/src/main/java/com/realme/flipclock/FlipOdometerWidgetProvider.java"
-          package com.realme.flipclock;
-
-          import android.app.AlarmManager;
-          import android.app.PendingIntent;
-          import android.appwidget.AppWidgetManager;
-          import android.appwidget.AppWidgetProvider;
-          import android.content.ComponentName;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.graphics.Bitmap;
-          import android.graphics.Color;
-          import android.os.Bundle;
-          import android.util.Log;
-          import android.util.SparseArray;
-          import android.view.View;
-          import android.widget.RemoteViews;
-          import java.util.Calendar;
-          import java.util.Locale;
-
-          public class FlipOdometerWidgetProvider extends AppWidgetProvider {
-
-              private static final String TAG = "FlipWidgetProvider";
-
-              public static final String ACTION_WIDGET_CYCLE_THEME = "com.realme.flipclock.ACTION_WIDGET_CYCLE_THEME";
-              public static final String ACTION_WIDGET_OPEN_APP = "com.realme.flipclock.ACTION_WIDGET_OPEN_APP";
-              public static final String ACTION_WIDGET_MINUTE_ALARM = "com.realme.flipclock.ACTION_WIDGET_MINUTE_ALARM";
-
-              // Optimized crisp card bitmap dimensions that stay strictly well under Android's 1 MB Binder IPC limit
-              public static final int WIDGET_BIG_W = 180;
-              public static final int WIDGET_BIG_H = 188;
-              public static final int WIDGET_SEC_W = 104;
-              public static final int WIDGET_SEC_H = 108;
-
-              private static FlipOdometerRenderer sharedRenderer = null;
-
-              private static synchronized FlipOdometerRenderer getSharedRenderer() {
-                  if (sharedRenderer == null) {
-                      sharedRenderer = new FlipOdometerRenderer();
-                  }
-                  return sharedRenderer;
-              }
-
-              private static final class WidgetRenderState {
-                  int lastHour = -1;
-                  int lastMin = -1;
-                  int lastSec = -1;
-                  int hourSlot = 0;
-                  int minSlot = 0;
-                  int secSlot = 0;
-                  int lastTheme = -1;
-                  boolean last24h = false;
-                  boolean lastShowSec = true;
-                  boolean lastShowDate = false;
-                  String lastDateStr = "";
-              }
-
-              private static final SparseArray<WidgetRenderState> widgetStates = new SparseArray<>();
-
-              /**
-               * Estimates worst-case full-update Binder IPC bitmap payload in bytes.
-               * Used in unit tests to guarantee zero TransactionTooLargeException (< 1 MB limit).
-               */
-              public static int estimateFullUpdatePayloadBytes(boolean isTransparentTheme, boolean showSeconds) {
-                  int bytesPerPixel = isTransparentTheme ? 4 : 2; // ARGB_8888 vs RGB_565
-                  int bigCard = WIDGET_BIG_W * WIDGET_BIG_H * bytesPerPixel;
-                  int secCard = WIDGET_SEC_W * WIDGET_SEC_H * bytesPerPixel;
-                  // On full update we bind both outgoing & incoming slots for each visible card
-                  int total = (bigCard * 2) * 2; // Hour + Minute
-                  if (showSeconds) {
-                      total += secCard * 2;
-                  }
-                  return total;
-              }
-
               @Override
               public void onEnabled(Context context) {
                   super.onEnabled(context);
-                  tickWidgetOnSecondBoundary(context, System.currentTimeMillis(), true);
-                  FlipWidgetService.ensureRunning(context);
+                  updateAllWidgets(context);
               }
 
               @Override
               public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-                  tickWidgetOnSecondBoundary(context, System.currentTimeMillis(), true);
-                  FlipWidgetService.ensureRunning(context);
+                  updateAllWidgets(context);
               }
 
               @Override
               public void onDeleted(Context context, int[] appWidgetIds) {
                   super.onDeleted(context, appWidgetIds);
-                  synchronized (FlipOdometerWidgetProvider.class) {
-                      if (appWidgetIds != null) {
-                          for (int id : appWidgetIds) {
-                              widgetStates.remove(id);
-                              ClockPrefs.deleteWidgetPrefs(context, id);
-                          }
+                  if (appWidgetIds != null) {
+                      for (int id : appWidgetIds) {
+                          ClockPrefs.deleteWidgetPrefs(context, id);
                       }
                   }
-                  if (!FlipWidgetService.hasActiveWidgets(context)) {
-                      Log.i(TAG, "Last widget deleted; stopping FlipWidgetService and clearing bitmap cache.");
-                      if (sharedRenderer != null) sharedRenderer.clearWidgetCache();
-                      FlipWidgetService.stopServiceIfRunning(context);
+                  if (!hasActiveWidgets(context)) {
+                      if (sharedRenderer != null) {
+                          sharedRenderer.clearWidgetCache();
+                      }
+                      cancelMinuteAlarm(context);
                   }
               }
 
               @Override
               public void onDisabled(Context context) {
                   super.onDisabled(context);
-                  synchronized (FlipOdometerWidgetProvider.class) {
-                      widgetStates.clear();
+                  if (sharedRenderer != null) {
+                      sharedRenderer.clearWidgetCache();
                   }
-                  if (sharedRenderer != null) sharedRenderer.clearWidgetCache();
-                  Log.i(TAG, "All widgets disabled; stopping FlipWidgetService and alarms.");
-                  FlipWidgetService.stopServiceIfRunning(context);
+                  cancelMinuteAlarm(context);
               }
 
               @Override
               public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager, int appWidgetId, Bundle newOptions) {
                   super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions);
-                  tickSingleWidget(context, appWidgetId, System.currentTimeMillis(), true);
-                  FlipWidgetService.ensureRunning(context);
+                  updateSingleWidget(context, appWidgetId, System.currentTimeMillis());
+                  scheduleNextMinuteAlarm(context);
               }
 
               @Override
@@ -2407,14 +1741,14 @@ jobs:
                       );
                       if (targetWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
                           ClockPrefs.cycleWidgetThemeMode(context, targetWidgetId);
-                          tickSingleWidget(context, targetWidgetId, System.currentTimeMillis(), true);
+                          updateSingleWidget(context, targetWidgetId, System.currentTimeMillis());
                       } else {
                           ClockPrefs.cycleThemeMode(context);
-                          tickWidgetOnSecondBoundary(context, System.currentTimeMillis(), true);
+                          updateAllWidgets(context);
                       }
-                      FlipWidgetService.ensureRunning(context);
+                      scheduleNextMinuteAlarm(context);
                   } else if (ACTION_WIDGET_OPEN_APP.equals(action)) {
-                      FlipWidgetService.ensureRunning(context);
+                      updateAllWidgets(context);
                       Intent openApp = new Intent(context, MainActivity.class);
                       openApp.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                       context.startActivity(openApp);
@@ -2422,21 +1756,26 @@ jobs:
                           || Intent.ACTION_TIME_CHANGED.equals(action)
                           || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
                           || Intent.ACTION_DATE_CHANGED.equals(action)) {
-                      boolean forceFull = !ACTION_WIDGET_MINUTE_ALARM.equals(action);
-                      tickWidgetOnSecondBoundary(context, System.currentTimeMillis(), forceFull);
-                      FlipWidgetService.ensureRunning(context);
+                      updateAllWidgets(context);
                   }
               }
 
-              public static void scheduleMinuteAlarm(Context context) {
+              /**
+               * Schedules a non-waking RTC alarm at the exact next minute boundary (:00.050).
+               * Zero foreground service, zero persistent notification, zero standby battery drain.
+               */
+              public static void scheduleNextMinuteAlarm(Context context) {
                   try {
-                      if (!FlipWidgetService.hasActiveWidgets(context)) {
+                      if (!hasActiveWidgets(context)) {
+                          cancelMinuteAlarm(context);
                           return;
                       }
                       AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
                       if (am == null) return;
+
                       long now = System.currentTimeMillis();
                       long nextMinute = ((now / 60000L) + 1L) * 60000L + 50L;
+
                       Intent intent = new Intent(context, FlipOdometerWidgetProvider.class);
                       intent.setAction(ACTION_WIDGET_MINUTE_ALARM);
                       PendingIntent pi = PendingIntent.getBroadcast(
@@ -2445,9 +1784,14 @@ jobs:
                               intent,
                               PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                       );
-                      am.set(AlarmManager.RTC, nextMinute, pi);
+
+                      try {
+                          am.setExact(AlarmManager.RTC, nextMinute, pi);
+                      } catch (SecurityException se) {
+                          am.setAndAllowWhileIdle(AlarmManager.RTC, nextMinute, pi);
+                      }
                   } catch (Exception e) {
-                      Log.w(TAG, "Failed to schedule fallback minute alarm", e);
+                      Log.w(TAG, "Failed to schedule minute alarm", e);
                   }
               }
 
@@ -2465,260 +1809,113 @@ jobs:
                       );
                       am.cancel(pi);
                   } catch (Exception e) {
-                      Log.w(TAG, "Failed to cancel fallback minute alarm", e);
+                      Log.w(TAG, "Failed to cancel minute alarm", e);
                   }
               }
 
-              public static void updateAllWidgets(Context context) {
-                  tickWidgetOnSecondBoundary(context, System.currentTimeMillis(), true);
-                  FlipWidgetService.ensureRunning(context);
-              }
-
-              public static synchronized void tickSingleWidget(
-                      Context context,
-                      int appWidgetId,
-                      long nowMillis,
-                      boolean forceFullUpdate
-              ) {
-                  try {
-                      AppWidgetManager mgr = AppWidgetManager.getInstance(context);
-                      if (mgr == null) return;
-                      renderWidgetInstance(context, mgr, appWidgetId, nowMillis, forceFullUpdate);
-                  } catch (Exception e) {
-                      Log.e(TAG, "Error updating single widget " + appWidgetId, e);
-                  }
-              }
-
-              public static synchronized void tickWidgetOnSecondBoundary(
-                      Context context,
-                      long nowMillis,
-                      boolean forceFullUpdate
-              ) {
+              public static synchronized void updateAllWidgets(Context context) {
                   try {
                       AppWidgetManager mgr = AppWidgetManager.getInstance(context);
                       if (mgr == null) return;
                       ComponentName cn = new ComponentName(context, FlipOdometerWidgetProvider.class);
                       int[] ids = mgr.getAppWidgetIds(cn);
                       if (ids == null || ids.length == 0) {
-                          FlipWidgetService.stopServiceIfRunning(context);
+                          cancelMinuteAlarm(context);
                           return;
                       }
+                      long now = System.currentTimeMillis();
                       for (int appWidgetId : ids) {
-                          renderWidgetInstance(context, mgr, appWidgetId, nowMillis, forceFullUpdate);
+                          renderWidget(context, mgr, appWidgetId, now);
                       }
+                      scheduleNextMinuteAlarm(context);
                   } catch (Exception e) {
                       Log.e(TAG, "Error updating home screen flip clock widgets", e);
                   }
               }
 
-              private static void renderWidgetInstance(
+              public static synchronized void updateSingleWidget(Context context, int appWidgetId, long nowMillis) {
+                  try {
+                      AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+                      if (mgr == null) return;
+                      renderWidget(context, mgr, appWidgetId, nowMillis);
+                  } catch (Exception e) {
+                      Log.e(TAG, "Error updating widget " + appWidgetId, e);
+                  }
+              }
+
+              private static void renderWidget(
                       Context context,
                       AppWidgetManager mgr,
                       int appWidgetId,
-                      long nowMillis,
-                      boolean forceFullUpdate
+                      long nowMillis
               ) {
-                  WidgetRenderState st = widgetStates.get(appWidgetId);
-                  if (st == null) {
-                      st = new WidgetRenderState();
-                      widgetStates.put(appWidgetId, st);
-                      forceFullUpdate = true;
-                  }
-
                   boolean use24h = ClockPrefs.isUse24Hour(context);
-                  boolean showSeconds = ClockPrefs.shouldAnimateSeconds(context);
                   boolean showDate = ClockPrefs.isShowDate(context);
                   int widgetTheme = ClockPrefs.getWidgetThemeMode(context, appWidgetId);
-
-                  if (st.lastSec < 0
-                          || st.lastMin < 0
-                          || st.lastHour < 0
-                          || widgetTheme != st.lastTheme
-                          || use24h != st.last24h
-                          || showSeconds != st.lastShowSec
-                          || showDate != st.lastShowDate) {
-                      forceFullUpdate = true;
-                  }
 
                   Calendar cal = Calendar.getInstance();
                   cal.setTimeInMillis(nowMillis);
 
-                  int sec = cal.get(Calendar.SECOND);
                   int min = cal.get(Calendar.MINUTE);
                   int hour24 = cal.get(Calendar.HOUR_OF_DAY);
                   boolean isPm = (hour24 >= 12);
                   int hourDisp = use24h ? hour24 : (hour24 % 12 == 0 ? 12 : hour24 % 12);
 
-                  if (!forceFullUpdate
-                          && (!showSeconds || sec == st.lastSec)
-                          && min == st.lastMin
-                          && hourDisp == st.lastHour) {
-                      return;
-                  }
-
                   String hourStr = use24h ? String.format(Locale.US, "%02d", hourDisp) : String.valueOf(hourDisp);
                   String badge = use24h ? null : (isPm ? "PM" : "AM");
                   String minStr = String.format(Locale.US, "%02d", min);
-                  String secStr = String.format(Locale.US, "%02d", sec);
-                  String dateHeader = showDate ? FlipOdometerRenderer.formatDateHeader(nowMillis) : "";
 
                   RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_flip);
 
-                  if (forceFullUpdate) {
-                      int bgRes;
-                      int cardBgRes;
-                      if (widgetTheme == ClockPrefs.MODE_AMOLED_DARK) {
-                          bgRes = R.drawable.widget_bg_dark;
-                          cardBgRes = R.drawable.widget_card_bg_dark;
-                      } else if (widgetTheme == ClockPrefs.MODE_WHITE_LIGHT) {
-                          bgRes = R.drawable.widget_bg_light;
-                          cardBgRes = R.drawable.widget_card_bg_light;
-                      } else {
-                          bgRes = R.drawable.widget_bg_trans;
-                          cardBgRes = R.drawable.widget_card_bg_trans;
-                      }
-                      views.setInt(R.id.widget_root, "setBackgroundResource", bgRes);
-                      views.setInt(R.id.hour_card_box, "setBackgroundResource", cardBgRes);
-                      views.setInt(R.id.min_card_box, "setBackgroundResource", cardBgRes);
-                      views.setInt(R.id.sec_card_box, "setBackgroundResource", cardBgRes);
-
-                      if (showDate) {
-                          views.setViewVisibility(R.id.widget_date_text, View.VISIBLE);
-                          views.setTextViewText(R.id.widget_date_text, dateHeader);
-                          int dateColor = (widgetTheme == ClockPrefs.MODE_WHITE_LIGHT
-                                  || widgetTheme == ClockPrefs.MODE_TRANS_DARK_TEXT)
-                                  ? Color.parseColor("#334155")
-                                  : Color.parseColor("#CBD5E1");
-                          views.setTextColor(R.id.widget_date_text, dateColor);
-                      } else {
-                          views.setViewVisibility(R.id.widget_date_text, View.GONE);
-                      }
-
-                      int secVis = showSeconds ? View.VISIBLE : View.GONE;
-                      views.setViewVisibility(R.id.sec_spacer, secVis);
-                      views.setViewVisibility(R.id.sec_column_box, secVis);
-
-                      // On full update, populate both slots with current digit so theme/config changes never glitch
-                      bindBothSlotsStatic(views, st.hourSlot, hourStr, badge, WIDGET_BIG_W, WIDGET_BIG_H, widgetTheme,
-                              R.id.hour_top_flipper, R.id.hour_bot_flipper,
-                              R.id.hour_top_0, R.id.hour_bot_0, R.id.hour_top_1, R.id.hour_bot_1);
-                      bindBothSlotsStatic(views, st.minSlot, minStr, null, WIDGET_BIG_W, WIDGET_BIG_H, widgetTheme,
-                              R.id.min_top_flipper, R.id.min_bot_flipper,
-                              R.id.min_top_0, R.id.min_bot_0, R.id.min_top_1, R.id.min_bot_1);
-                      if (showSeconds) {
-                          bindBothSlotsStatic(views, st.secSlot, secStr, null, WIDGET_SEC_W, WIDGET_SEC_H, widgetTheme,
-                                  R.id.sec_top_flipper, R.id.sec_bot_flipper,
-                                  R.id.sec_top_0, R.id.sec_bot_0, R.id.sec_top_1, R.id.sec_bot_1);
-                      }
-
-                      Intent cycleIntent = new Intent(context, FlipOdometerWidgetProvider.class);
-                      cycleIntent.setAction(ACTION_WIDGET_CYCLE_THEME);
-                      cycleIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
-                      PendingIntent cyclePi = PendingIntent.getBroadcast(
-                              context, 10000 + appWidgetId, cycleIntent,
-                              PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                      );
-                      views.setOnClickPendingIntent(R.id.widget_left_tap, cyclePi);
-
-                      Intent openIntent = new Intent(context, FlipOdometerWidgetProvider.class);
-                      openIntent.setAction(ACTION_WIDGET_OPEN_APP);
-                      openIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
-                      PendingIntent openPi = PendingIntent.getBroadcast(
-                              context, 20000 + appWidgetId, openIntent,
-                              PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                      );
-                      views.setOnClickPendingIntent(R.id.widget_right_tap, openPi);
-
-                      mgr.updateAppWidget(appWidgetId, views);
+                  int bgRes;
+                  if (widgetTheme == ClockPrefs.MODE_AMOLED_DARK) {
+                      bgRes = R.drawable.widget_bg_dark;
+                  } else if (widgetTheme == ClockPrefs.MODE_WHITE_LIGHT) {
+                      bgRes = R.drawable.widget_bg_light;
                   } else {
-                      // Partial tick update: ONLY bind the incoming slot (50% less Binder traffic!)
-                      boolean changed = false;
-                      if (showSeconds && sec != st.lastSec) {
-                          st.secSlot = 1 - st.secSlot;
-                          flipToIncomingSlot(views, st.secSlot, secStr, null, WIDGET_SEC_W, WIDGET_SEC_H, widgetTheme,
-                                  R.id.sec_top_flipper, R.id.sec_bot_flipper,
-                                  R.id.sec_top_0, R.id.sec_bot_0, R.id.sec_top_1, R.id.sec_bot_1);
-                          changed = true;
-                      }
-                      if (min != st.lastMin) {
-                          st.minSlot = 1 - st.minSlot;
-                          flipToIncomingSlot(views, st.minSlot, minStr, null, WIDGET_BIG_W, WIDGET_BIG_H, widgetTheme,
-                                  R.id.min_top_flipper, R.id.min_bot_flipper,
-                                  R.id.min_top_0, R.id.min_bot_0, R.id.min_top_1, R.id.min_bot_1);
-                          changed = true;
-                      }
-                      if (hourDisp != st.lastHour) {
-                          st.hourSlot = 1 - st.hourSlot;
-                          flipToIncomingSlot(views, st.hourSlot, hourStr, badge, WIDGET_BIG_W, WIDGET_BIG_H, widgetTheme,
-                                  R.id.hour_top_flipper, R.id.hour_bot_flipper,
-                                  R.id.hour_top_0, R.id.hour_bot_0, R.id.hour_top_1, R.id.hour_bot_1);
-                          changed = true;
-                      }
-                      if (showDate && !dateHeader.equals(st.lastDateStr)) {
-                          views.setTextViewText(R.id.widget_date_text, dateHeader);
-                          changed = true;
-                      }
-                      if (changed) {
-                          mgr.partiallyUpdateAppWidget(appWidgetId, views);
-                      }
+                      bgRes = R.drawable.widget_bg_trans;
+                  }
+                  views.setInt(R.id.widget_root, "setBackgroundResource", bgRes);
+
+                  if (showDate) {
+                      views.setViewVisibility(R.id.widget_date_text, View.VISIBLE);
+                      views.setTextViewText(R.id.widget_date_text, FlipOdometerRenderer.formatDateHeader(nowMillis));
+                      int dateColor = (widgetTheme == ClockPrefs.MODE_WHITE_LIGHT
+                              || widgetTheme == ClockPrefs.MODE_TRANS_DARK_TEXT)
+                              ? Color.parseColor("#334155")
+                              : Color.parseColor("#CBD5E1");
+                      views.setTextColor(R.id.widget_date_text, dateColor);
+                  } else {
+                      views.setViewVisibility(R.id.widget_date_text, View.GONE);
                   }
 
-                  st.lastSec = sec;
-                  st.lastMin = min;
-                  st.lastHour = hourDisp;
-                  st.lastTheme = widgetTheme;
-                  st.last24h = use24h;
-                  st.lastShowSec = showSeconds;
-                  st.lastShowDate = showDate;
-                  st.lastDateStr = dateHeader;
-              }
+                  Bitmap hourBmp = getSharedRenderer().renderStaticWidgetCard(
+                          WIDGET_CARD_W, WIDGET_CARD_H, hourStr, badge, widgetTheme);
+                  Bitmap minBmp = getSharedRenderer().renderStaticWidgetCard(
+                          WIDGET_CARD_W, WIDGET_CARD_H, minStr, null, widgetTheme);
 
-              private static void bindBothSlotsStatic(
-                      RemoteViews views,
-                      int activeSlot,
-                      String text,
-                      String badge,
-                      int cardW,
-                      int cardH,
-                      int theme,
-                      int topFlipperId,
-                      int botFlipperId,
-                      int top0Id,
-                      int bot0Id,
-                      int top1Id,
-                      int bot1Id
-              ) {
-                  Bitmap[] halves = getSharedRenderer().renderCardHalvesForWidget(cardW, cardH, text, badge, theme);
-                  views.setImageViewBitmap(top0Id, halves[0]);
-                  views.setImageViewBitmap(bot0Id, halves[1]);
-                  views.setImageViewBitmap(top1Id, halves[0]);
-                  views.setImageViewBitmap(bot1Id, halves[1]);
-                  views.setDisplayedChild(topFlipperId, activeSlot);
-                  views.setDisplayedChild(botFlipperId, activeSlot);
-              }
+                  views.setImageViewBitmap(R.id.hour_card_image, hourBmp);
+                  views.setImageViewBitmap(R.id.min_card_image, minBmp);
 
-              private static void flipToIncomingSlot(
-                      RemoteViews views,
-                      int incomingSlot,
-                      String currText,
-                      String currBadge,
-                      int cardW,
-                      int cardH,
-                      int theme,
-                      int topFlipperId,
-                      int botFlipperId,
-                      int top0Id,
-                      int bot0Id,
-                      int top1Id,
-                      int bot1Id
-              ) {
-                  int inTopId = (incomingSlot == 0) ? top0Id : top1Id;
-                  int inBotId = (incomingSlot == 0) ? bot0Id : bot1Id;
-                  Bitmap[] currHalves = getSharedRenderer().renderCardHalvesForWidget(cardW, cardH, currText, currBadge, theme);
-                  views.setImageViewBitmap(inTopId, currHalves[0]);
-                  views.setImageViewBitmap(inBotId, currHalves[1]);
-                  views.setDisplayedChild(topFlipperId, incomingSlot);
-                  views.setDisplayedChild(botFlipperId, incomingSlot);
+                  Intent cycleIntent = new Intent(context, FlipOdometerWidgetProvider.class);
+                  cycleIntent.setAction(ACTION_WIDGET_CYCLE_THEME);
+                  cycleIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
+                  PendingIntent cyclePi = PendingIntent.getBroadcast(
+                          context, 10000 + appWidgetId, cycleIntent,
+                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                  );
+                  views.setOnClickPendingIntent(R.id.widget_left_tap, cyclePi);
+
+                  Intent openIntent = new Intent(context, FlipOdometerWidgetProvider.class);
+                  openIntent.setAction(ACTION_WIDGET_OPEN_APP);
+                  openIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
+                  PendingIntent openPi = PendingIntent.getBroadcast(
+                          context, 20000 + appWidgetId, openIntent,
+                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                  );
+                  views.setOnClickPendingIntent(R.id.widget_right_tap, openPi);
+
+                  mgr.updateAppWidget(appWidgetId, views);
               }
           }
           EOF_FILE
@@ -2745,9 +1942,8 @@ jobs:
                   if (Intent.ACTION_BOOT_COMPLETED.equals(action)
                           || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
                       Log.i(TAG, "System event received (" + action + "); refreshing flip clock widgets if active.");
-                      if (FlipWidgetService.hasActiveWidgets(context)) {
-                          FlipOdometerWidgetProvider.tickWidgetOnSecondBoundary(context, System.currentTimeMillis(), true);
-                          FlipWidgetService.ensureRunning(context);
+                      if (FlipOdometerWidgetProvider.hasActiveWidgets(context)) {
+                          FlipOdometerWidgetProvider.updateAllWidgets(context);
                       }
                   }
               }
@@ -2923,7 +2119,6 @@ jobs:
                       SurfaceHolder holder = getSurfaceHolder();
                       Canvas canvas = null;
                       try {
-                          // GPU-accelerated hardware canvas on API 31+ (5x lower CPU/battery vs software lockCanvas)
                           try {
                               canvas = holder.lockHardwareCanvas();
                           } catch (Exception hwEx) {
@@ -3231,7 +2426,6 @@ jobs:
               private LivePreviewView previewView;
               private TextView statusLabel;
 
-              // Track buttons so active selections visually highlight in real time
               private final Button[] themeBtns = new Button[4];
               private final Button[] posBtns = new Button[3];
               private Button toggleSecBtn;
@@ -3247,7 +2441,7 @@ jobs:
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
 
-                  FlipWidgetService.ensureRunning(this);
+                  FlipOdometerWidgetProvider.updateAllWidgets(this);
 
                   ScrollView scrollView = new ScrollView(this);
                   scrollView.setBackgroundColor(Color.parseColor("#070A12"));
@@ -3262,7 +2456,7 @@ jobs:
                   root.setGravity(Gravity.CENTER_HORIZONTAL);
                   scrollView.addView(root);
 
-                  // Android 15 (targetSdk 35) edge-to-edge system bar insets so header/buttons never collide with status/nav bars
+                  // Android 15 (targetSdk 35) edge-to-edge system bar insets
                   scrollView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                       @Override
                       public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
@@ -3300,7 +2494,7 @@ jobs:
                   statusLabel.setPadding(dp(8), dp(4), dp(8), dp(12));
                   root.addView(statusLabel);
 
-                  // Framed Interactive 3D Live Preview Card (Tap to test full H:M:S 3D flip!)
+                  // Framed Interactive 3D Live Preview Card
                   LinearLayout previewFrame = new LinearLayout(this);
                   previewFrame.setOrientation(LinearLayout.VERTICAL);
                   GradientDrawable frameBg = new GradientDrawable();
@@ -3334,7 +2528,7 @@ jobs:
                   root.addView(previewFrame);
 
                   // Primary Launch Actions
-                  Button pinWidgetBtn = makeFullWidthButton("Pin 60fps 3D Flip Widget to Home Screen", "#059669", "#FFFFFF");
+                  Button pinWidgetBtn = makeFullWidthButton("Pin Clean HH:MM Flip Widget to Home Screen", "#059669", "#FFFFFF");
                   pinWidgetBtn.setOnClickListener(new View.OnClickListener() {
                       @Override
                       public void onClick(View v) {
@@ -3343,7 +2537,7 @@ jobs:
                   });
                   root.addView(pinWidgetBtn);
 
-                  Button setWpBtn = makeFullWidthButton("Set as Home / Lock Screen Live Wallpaper", "#E11D48", "#FFFFFF");
+                  Button setWpBtn = makeFullWidthButton("Set 60fps 3D Live Wallpaper (Home / Lock)", "#E11D48", "#FFFFFF");
                   setWpBtn.setOnClickListener(new View.OnClickListener() {
                       @Override
                       public void onClick(View v) {
@@ -3352,7 +2546,7 @@ jobs:
                   });
                   root.addView(setWpBtn);
 
-                  Button fullScreenBtn = makeFullWidthButton("Launch Full-Screen AMOLED Desk Clock", "#2563EB", "#FFFFFF");
+                  Button fullScreenBtn = makeFullWidthButton("Launch Full-Screen 3D AMOLED Desk Clock", "#2563EB", "#FFFFFF");
                   fullScreenBtn.setOnClickListener(new View.OnClickListener() {
                       @Override
                       public void onClick(View v) {
@@ -3379,10 +2573,10 @@ jobs:
                   themeCard.addView(themeRow2);
                   root.addView(themeCard);
 
-                  // Display & Battery Card
-                  LinearLayout dispCard = makeSectionCard("Display & Battery Optimization");
+                  // Display & Format Card
+                  LinearLayout dispCard = makeSectionCard("Display Settings (Widget is clean HH:MM; Seconds apply to Wallpaper & Desk)");
                   LinearLayout dispRow1 = makeEqualRow();
-                  toggleSecBtn = makeWeightedButton("Seconds", "#1E293B", "#F8FAFC");
+                  toggleSecBtn = makeWeightedButton("Live Seconds", "#1E293B", "#F8FAFC");
                   toggleSecBtn.setOnClickListener(new View.OnClickListener() {
                       @Override
                       public void onClick(View v) {
@@ -3401,7 +2595,7 @@ jobs:
                           ClockPrefs.setBatterySaverMode(MainActivity.this, next);
                           refreshAll();
                           Toast.makeText(MainActivity.this,
-                                  next ? "Battery Saver ON (Minute-only sync)" : "Battery Saver OFF (60fps Seconds active)",
+                                  next ? "Battery Saver ON (Minute-only wallpaper flips)" : "Battery Saver OFF (60fps Seconds active)",
                                   Toast.LENGTH_SHORT).show();
                       }
                   });
@@ -3434,7 +2628,7 @@ jobs:
                   root.addView(dispCard);
 
                   // Animation & Geometry Card
-                  LinearLayout animCard = makeSectionCard("Animation, Proportions & AMOLED Protection");
+                  LinearLayout animCard = makeSectionCard("3D Flip Physics, Proportions & AMOLED Protection");
                   LinearLayout custRow1 = makeEqualRow();
                   speedBtn = makeWeightedButton("Flip Speed", "#1E293B", "#F8FAFC");
                   speedBtn.setOnClickListener(new View.OnClickListener() {
@@ -3523,7 +2717,7 @@ jobs:
               @Override
               protected void onResume() {
                   super.onResume();
-                  FlipWidgetService.ensureRunning(this);
+                  FlipOdometerWidgetProvider.updateAllWidgets(this);
                   previewView.start();
                   refreshStatus();
               }
@@ -3598,7 +2792,6 @@ jobs:
               }
 
               private void requestPinFlipWidget() {
-                  FlipWidgetService.ensureRunning(this);
                   AppWidgetManager mgr = AppWidgetManager.getInstance(this);
                   ComponentName cn = new ComponentName(this, FlipOdometerWidgetProvider.class);
                   if (mgr != null && mgr.isRequestPinAppWidgetSupported()) {
@@ -3747,12 +2940,12 @@ jobs:
                   int space = ClockPrefs.getCardSpacingMode(this);
                   int pos = ClockPrefs.getVerticalPos(this);
                   boolean hasBg = ClockPrefs.hasCustomBackground(this);
-                  int widgetCount = FlipWidgetService.getActiveWidgetCount(this);
+                  int widgetCount = FlipOdometerWidgetProvider.getActiveWidgetCount(this);
 
                   statusLabel.setText(
                           "Active Widgets: " + widgetCount
                           + (hasBg ? "  •  Custom Photo ON" : "")
-                          + "  •  " + (batSaver ? "Battery Saver" : "60fps Smooth")
+                          + "  •  Clean HH:MM Widget"
                   );
 
                   for (int i = 0; i < themeBtns.length; i++) {
@@ -3766,7 +2959,7 @@ jobs:
                       }
                   }
 
-                  toggleSecBtn.setText("Seconds: " + (showSec ? "ON" : "OFF"));
+                  toggleSecBtn.setText("Live Seconds: " + (showSec ? "ON" : "OFF"));
                   styleToggleButton(toggleSecBtn, showSec && !batSaver);
 
                   toggleBatBtn.setText("Battery Saver: " + (batSaver ? "ON" : "OFF"));
@@ -3986,10 +3179,8 @@ jobs:
 
               @Test
               public void testWidgetBinderPayloadWellUnderOneMegabyte() {
-                  int opaqueBytes = FlipOdometerWidgetProvider.estimateFullUpdatePayloadBytes(false, true);
-                  int transparentBytes = FlipOdometerWidgetProvider.estimateFullUpdatePayloadBytes(true, true);
-                  assertTrue("Opaque full update payload must stay under 400KB, got " + opaqueBytes, opaqueBytes < 400_000);
-                  assertTrue("Transparent full update payload must stay under 700KB, got " + transparentBytes, transparentBytes < 700_000);
+                  int payloadBytes = FlipOdometerWidgetProvider.estimateFullUpdatePayloadBytes();
+                  assertTrue("Full widget update payload must stay under 500KB, got " + payloadBytes, payloadBytes < 500_000);
               }
 
               @Test
